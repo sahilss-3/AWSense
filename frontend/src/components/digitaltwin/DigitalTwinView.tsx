@@ -22,7 +22,7 @@ import { SensorPinInfo } from './SensorPinsOverlay';
 import { api } from '../../services/api';
 
 interface DigitalTwinViewProps {
-  station: Station;
+  station?: Station | null;
   allStations: Station[];
   onSelectStation: (id: string) => void;
   onBackToMap: () => void;
@@ -49,13 +49,16 @@ export const DigitalTwinView: React.FC<DigitalTwinViewProps> = ({
   const [healthItems, setHealthItems] = useState<SensorHealth[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
+  const stationId = station?.station_id;
+
   const fetchStationData = async () => {
+    if (!stationId) return;
     setLoading(true);
     try {
       const [reading, anoms, healthList] = await Promise.all([
-        api.getLiveReading(station.station_id).catch(() => null),
-        api.getAnomalies({ station_id: station.station_id, limit: 10 }),
-        api.getSensorHealth(station.station_id).catch(() => [])
+        api.getLiveReading(stationId).catch(() => null),
+        api.getAnomalies({ station_id: stationId, limit: 10 }),
+        api.getSensorHealth(stationId).catch(() => [])
       ]);
 
       if (reading) setLatestReading(reading);
@@ -77,10 +80,26 @@ export const DigitalTwinView: React.FC<DigitalTwinViewProps> = ({
   };
 
   useEffect(() => {
+    if (!stationId) return;
     fetchStationData();
     const interval = setInterval(fetchStationData, 15000); // 15s sync
     return () => clearInterval(interval);
-  }, [station.station_id]);
+  }, [stationId]);
+
+  if (!station) {
+    return (
+      <div className="rounded-xl border border-[#D9DEE5] bg-white p-10 text-center shadow-card space-y-3">
+        <p className="text-sm font-semibold text-[#12355B]">Synchronizing AWS Digital Twin telemetry...</p>
+        <button
+          onClick={onBackToMap}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DEE5] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#12355B]"
+        >
+          <ArrowLeft size={14} />
+          <span>Back to Network Map</span>
+        </button>
+      </div>
+    );
+  }
 
   // Construct SensorPinInfo map bound to real backend telemetry
   const isTempAnom =

@@ -135,7 +135,7 @@ export const ReportsPage: React.FC = () => {
           <div className="text-left sm:text-right font-mono text-xs">
             <span className="text-[#5B6573] block">Overall Network Quality</span>
             <span className="text-2xl font-bold text-[#1F4E79]">
-              {report?.data_reliability.toFixed(1)}%
+              {report?.data_reliability !== undefined ? `${report.data_reliability.toFixed(1)}%` : '—'}
             </span>
           </div>
         </div>

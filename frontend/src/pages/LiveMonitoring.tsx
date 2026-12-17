@@ -160,7 +160,7 @@ export const LiveMonitoring: React.FC<LiveMonitoringProps> = ({
             <span className="text-2xl font-bold font-mono text-[#1F2937]">
               {latestReading?.temperature !== null && latestReading?.temperature !== undefined
                 ? `${latestReading.temperature}°C`
-                : currentStation.status === 'OFFLINE'
+                : currentStation?.status === 'OFFLINE'
                 ? 'OFFLINE'
                 : '—'}
             </span>
@@ -188,7 +188,7 @@ export const LiveMonitoring: React.FC<LiveMonitoringProps> = ({
             <span className="text-2xl font-bold font-mono text-[#1F2937]">
               {latestReading?.pressure !== null && latestReading?.pressure !== undefined
                 ? `${latestReading.pressure} hPa`
-                : currentStation.status === 'OFFLINE'
+                : currentStation?.status === 'OFFLINE'
                 ? 'OFFLINE'
                 : '—'}
             </span>
@@ -216,7 +216,7 @@ export const LiveMonitoring: React.FC<LiveMonitoringProps> = ({
             <span className="text-2xl font-bold font-mono text-[#1F2937]">
               {latestReading?.humidity !== null && latestReading?.humidity !== undefined
                 ? `${latestReading.humidity}%`
-                : currentStation.status === 'OFFLINE'
+                : currentStation?.status === 'OFFLINE'
                 ? 'OFFLINE'
                 : '—'}
             </span>

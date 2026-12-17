@@ -26,6 +26,7 @@ import { SimulationLab } from './pages/SimulationLab';
 import { SettingsPage } from './pages/Settings';
 import { LoginPage } from './pages/LoginPage';
 import { DigitalTwinView } from './components/digitaltwin/DigitalTwinView';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 export function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -141,6 +142,7 @@ export function App() {
         </div>
       )}
 
+      <ErrorBoundary resetKey={currentTab}>
       {currentTab === 'command-center' && (
         <CommandCenter
           systemStatus={systemStatus}
@@ -260,6 +262,7 @@ export function App() {
       )}
 
       {currentTab === 'settings' && <SettingsPage onRefreshData={fetchGlobalData} />}
+      </ErrorBoundary>
     </Layout>
   );
 }

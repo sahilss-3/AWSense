@@ -11,26 +11,52 @@ import {
   ReportSummary,
   IncidentStatus
 } from '../types';
+import { fallbackStore } from './fallbackData';
 
-const API_BASE = '/api';
+const API_BASE = ((import.meta as any).env?.VITE_API_BASE as string | undefined) || '/api';
+
+let backendUnavailableUntil = 0;
+
+async function fetchJsonOrFallback<T>(
+  input: string,
+  init: RequestInit | undefined,
+  fallbackFn: () => T
+): Promise<T> {
+  if (Date.now() < backendUnavailableUntil) {
+    return fallbackFn();
+  }
+
+  try {
+    const res = await fetch(input, init);
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      backendUnavailableUntil = Date.now() + 60_000;
+      return fallbackFn();
+    }
+    return (await res.json()) as T;
+  } catch {
+    backendUnavailableUntil = Date.now() + 60_000;
+    return fallbackFn();
+  }
+}
 
 export const api = {
   async getSystemStatus(): Promise<SystemStatus> {
-    const res = await fetch(`${API_BASE}/system/status`);
-    if (!res.ok) throw new Error('Failed to fetch system status');
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/system/status`, undefined, () =>
+      fallbackStore.getSystemStatus()
+    );
   },
 
   async getStations(): Promise<Station[]> {
-    const res = await fetch(`${API_BASE}/stations`);
-    if (!res.ok) throw new Error('Failed to fetch stations');
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/stations`, undefined, () =>
+      fallbackStore.getStations()
+    );
   },
 
   async getStationDetail(stationId: string): Promise<Station> {
-    const res = await fetch(`${API_BASE}/stations/${stationId}`);
-    if (!res.ok) throw new Error(`Failed to fetch station ${stationId}`);
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/stations/${stationId}`, undefined, () =>
+      fallbackStore.getStationDetail(stationId)
+    );
   },
 
   async getReadings(stationId: string, limit = 100, timeWindow?: string): Promise<SensorReading[]> {
@@ -39,15 +65,15 @@ export const api = {
     if (timeWindow && timeWindow !== 'Live') {
       url.searchParams.set('time_window', timeWindow);
     }
-    const res = await fetch(url.toString());
-    if (!res.ok) throw new Error(`Failed to fetch readings for ${stationId}`);
-    return res.json();
+    return fetchJsonOrFallback(url.toString(), undefined, () =>
+      fallbackStore.getReadings(stationId, limit, timeWindow)
+    );
   },
 
   async getLiveReading(stationId: string): Promise<SensorReading> {
-    const res = await fetch(`${API_BASE}/readings/${stationId}/live`);
-    if (!res.ok) throw new Error(`Failed to fetch live reading for ${stationId}`);
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/readings/${stationId}/live`, undefined, () =>
+      fallbackStore.getLiveReading(stationId)
+    );
   },
 
   async getAnomalies(filters?: {
@@ -64,69 +90,77 @@ export const api = {
         if (v && v !== 'ALL') url.searchParams.set(k, v.toString());
       });
     }
-    const res = await fetch(url.toString());
-    if (!res.ok) throw new Error('Failed to fetch anomalies');
-    return res.json();
+    return fetchJsonOrFallback(url.toString(), undefined, () =>
+      fallbackStore.getAnomalies(filters)
+    );
   },
 
   async getAnomalyById(anomalyId: string): Promise<Anomaly> {
-    const res = await fetch(`${API_BASE}/anomalies/${anomalyId}`);
-    if (!res.ok) throw new Error(`Failed to fetch anomaly ${anomalyId}`);
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/anomalies/${anomalyId}`, undefined, () =>
+      fallbackStore.getAnomalyById(anomalyId)
+    );
   },
 
   async getAlerts(severity?: string, status?: string): Promise<Alert[]> {
     const url = new URL(`${API_BASE}/alerts`, window.location.origin);
     if (severity && severity !== 'ALL') url.searchParams.set('severity', severity);
     if (status && status !== 'ALL') url.searchParams.set('status', status);
-    const res = await fetch(url.toString());
-    if (!res.ok) throw new Error('Failed to fetch alerts');
-    return res.json();
+    return fetchJsonOrFallback(url.toString(), undefined, () =>
+      fallbackStore.getAlerts(severity, status)
+    );
   },
 
   async updateAlertStatus(alertId: string, newStatus: IncidentStatus): Promise<Alert> {
-    const res = await fetch(`${API_BASE}/alerts/${alertId}/status`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus })
-    });
-    if (!res.ok) throw new Error('Failed to update alert status');
-    return res.json();
+    return fetchJsonOrFallback(
+      `${API_BASE}/alerts/${alertId}/status`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      },
+      () => fallbackStore.updateAlertStatus(alertId, newStatus)
+    );
   },
 
   async getSensorHealth(stationId?: string): Promise<SensorHealth[]> {
     const url = new URL(`${API_BASE}/sensor-health`, window.location.origin);
     if (stationId) url.searchParams.set('station_id', stationId);
-    const res = await fetch(url.toString());
-    if (!res.ok) throw new Error('Failed to fetch sensor health');
-    return res.json();
+    return fetchJsonOrFallback(url.toString(), undefined, () =>
+      fallbackStore.getSensorHealth(stationId)
+    );
   },
 
   async getInsights(): Promise<Insight[]> {
-    const res = await fetch(`${API_BASE}/insights`);
-    if (!res.ok) throw new Error('Failed to fetch insights');
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/insights`, undefined, () =>
+      fallbackStore.getInsights()
+    );
   },
 
   async getReports(): Promise<ReportSummary> {
-    const res = await fetch(`${API_BASE}/reports`);
-    if (!res.ok) throw new Error('Failed to fetch reports');
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/reports`, undefined, () =>
+      fallbackStore.getReports()
+    );
   },
 
   async getSimulationScenarios(): Promise<SimulationScenario[]> {
-    const res = await fetch(`${API_BASE}/simulation/scenarios`);
-    if (!res.ok) throw new Error('Failed to fetch simulation scenarios');
-    return res.json();
+    return fetchJsonOrFallback(`${API_BASE}/simulation/scenarios`, undefined, () =>
+      fallbackStore.getSimulationScenarios()
+    );
   },
 
-  async triggerSimulation(scenarioId: string, stationId = 'AWS-PUN-01', parameter = 'temperature'): Promise<SimulationResult> {
-    const res = await fetch(`${API_BASE}/simulation/trigger`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scenario_id: scenarioId, station_id: stationId, parameter })
-    });
-    if (!res.ok) throw new Error('Simulation execution failed');
-    return res.json();
+  async triggerSimulation(
+    scenarioId: string,
+    stationId = 'AWS-PUN-01',
+    parameter = 'temperature'
+  ): Promise<SimulationResult> {
+    return fetchJsonOrFallback(
+      `${API_BASE}/simulation/trigger`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario_id: scenarioId, station_id: stationId, parameter })
+      },
+      () => fallbackStore.triggerSimulation(scenarioId, stationId)
+    );
   }
 };
