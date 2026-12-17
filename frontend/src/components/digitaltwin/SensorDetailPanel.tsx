@@ -156,7 +156,9 @@ export const SensorDetailPanel: React.FC<SensorDetailPanelProps> = ({
             <div className="flex items-center justify-between py-1.5 border-b border-[#F1F5F9]">
               <span className="text-[#5B6573]">Confidence</span>
               <span className="font-mono font-bold text-[#12355B]">
-                {anomaly ? `${Math.round(anomaly.confidence * 100)}%` : '99%'}
+                {anomaly
+                  ? `${Math.round(anomaly.confidence <= 1 ? anomaly.confidence * 100 : anomaly.confidence)}%`
+                  : '99%'}
               </span>
             </div>
 
